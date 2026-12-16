@@ -11,24 +11,18 @@ static jm_PCF8574 io_led1(LED1_ADDRESS);
 static jm_PCF8574 io_led2(LED2_ADDRESS);
 
 static volatile bool button_state_changed = false;
-static bool button_released = true;
-static uint32_t last_button_event_ms = 0;
+static uint16_t prev_btn_mask = 0;
+static uint32_t last_btn_poll_ms = 0;
 
 static void btn_interrupt() {
 	button_state_changed = true;
 }
 
-static int8_t read_raw_button() {
+static int16_t read_raw_button_mask() {
 	uint8_t btn1_state = ~io_btn1.port_input();
 	uint8_t btn2_state = ~io_btn2.port_input();
 
-	for (uint8_t i = 0; i < 8; i++) {
-		if (btn1_state & (1 << i)) return i;
-	}
-	for (uint8_t i = 0; i < 8; i++) {
-		if (btn2_state & (1 << i)) return i + 8;
-	}
-	return -1;
+	return (uint16_t)btn1_state | ((uint16_t)btn2_state << 8);
 }
 
 void io_init() {
@@ -48,13 +42,7 @@ void io_init() {
 	io_led2.begin();
 	io_btn1.begin();
 	io_btn2.begin();
-
-	io_led1.port_mode(OUTPUT);
-	io_led2.port_mode(OUTPUT);
 	io_clear_country_leds();
-
-	io_btn1.port_mode(INPUT_PULLUP);
-	io_btn2.port_mode(INPUT_PULLUP);
 
 	pinMode(BTN1_INT_PIN, INPUT_PULLUP);
 	pinMode(BTN2_INT_PIN, INPUT_PULLUP);
@@ -63,32 +51,31 @@ void io_init() {
 }
 
 void io_reset_buttons() {
-	io_btn1.port_input();
-	io_btn2.port_input();
-	button_released = true;
+	prev_btn_mask = read_raw_button_mask();
 	button_state_changed = false;
+	last_btn_poll_ms = millis();
 }
 
 int8_t io_poll_button_press() {
 	if (!button_state_changed) return -1;
-	button_state_changed = false;
 
 	uint32_t now = millis();
-	int8_t pressed = read_raw_button();
+	if (now - last_btn_poll_ms < BUTTON_DEBOUNCE_MS) return -1;
 
-	if (pressed < 0) {
-		button_released = true;
-		last_button_event_ms = now;
-		return -1;
+	button_state_changed = false;
+	last_btn_poll_ms = now;
+
+	uint16_t current_mask = read_raw_button_mask();
+	uint16_t newly_pressed = current_mask & ~prev_btn_mask;
+	prev_btn_mask = current_mask;
+
+	for (uint8_t i = 0; i < 16; i++) {
+		if (newly_pressed & (1u << i)) {
+			return (int8_t)i;
+		}
 	}
 
-	if (!button_released || (now - last_button_event_ms < BUTTON_DEBOUNCE_MS)) {
-		return -1;
-	}
-
-	button_released = false;
-	last_button_event_ms = now;
-	return pressed;
+	return -1;
 }
 
 void io_show_country_led(uint8_t country) {

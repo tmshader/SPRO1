@@ -41,7 +41,7 @@ void audio_update(bool is_low_time) {
 	musicCooldownTimer.update();
 	anyrtttl::nonblocking::play();
 
-	if (music_enabled && !music_cooldown_active && !anyrtttl::nonblocking::isPlaying()) {
+	if (GLOBAL_MUSIC_ENABLED && music_enabled && !music_cooldown_active && !anyrtttl::nonblocking::isPlaying()) {
 		anyrtttl::nonblocking::begin_P(BUZZER1_PIN, is_low_time ? SFX_LOWTIME : SFX_MUSIC);
 	}
 }

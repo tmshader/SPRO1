@@ -180,9 +180,9 @@ void lcd_show_game_over(uint8_t final_score) {
 
 	char score_buf[21];
 	snprintf(score_buf, sizeof(score_buf), "Final Score: %u", final_score);
-	lcd.set_cursor(2, 2);
+	lcd.set_cursor((20 - strlen(score_buf)) / 2, 2);
 	lcd.print(score_buf);
 
-	lcd.set_cursor(1, 3);
+	lcd.set_cursor(2, 3);
 	lcd.print("Press any button");
 }

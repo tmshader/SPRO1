@@ -28,4 +28,4 @@ SortIncludes: Never
 IndentPPDirectives: None
 
 # Generous line length so your snprintf / lcd.print lines don't wrap awkwardly
-ColumnLimit: 120
+ColumnLimit: 160

@@ -120,8 +120,7 @@ static void handle_answer(uint8_t pressed_btn) {
 
 	if (!is_timed_gamemode) {
 		waiting_for_next_round = true;
-		snprintf(feedback_text, sizeof(feedback_text), "%s",
-				 is_correct ? "      CORRECT!      " : "       WRONG!       ");
+		snprintf(feedback_text, sizeof(feedback_text), "%s", is_correct ? "      CORRECT!      " : "       WRONG!       ");
 		redraw_game();
 		feedbackTimer.stop();
 		feedbackTimer.start();
@@ -129,9 +128,7 @@ static void handle_answer(uint8_t pressed_btn) {
 		if (is_correct) {
 			remaining_time += TIMED_GAMEMODE_BONUS_SECONDS;
 		} else {
-			remaining_time = (remaining_time > TIMED_GAMEMODE_PENALTY_SECONDS)
-								 ? (remaining_time - TIMED_GAMEMODE_PENALTY_SECONDS)
-								 : 0;
+			remaining_time = (remaining_time > TIMED_GAMEMODE_PENALTY_SECONDS) ? (remaining_time - TIMED_GAMEMODE_PENALTY_SECONDS) : 0;
 		}
 
 		if (remaining_time == 0) {
@@ -202,7 +199,12 @@ static void on_feedback_done() {
 void setup() {
 	randomSeed(analogRead(A0) ^ micros());
 
-	io_init();
+	if (!io_init()) {
+		io_set_rgb(true, false, true);
+		delay(250);
+		io_set_rgb(false, false, false);
+	}
+
 	audio_init();
 
 	pinMode(SWITCH_PIN, INPUT_PULLUP);
@@ -224,6 +226,8 @@ void loop() {
 
 	bool is_low_time = is_timed_gamemode && (remaining_time <= TIMED_GAMEMODE_LOW_SECONDS) && (remaining_time > 0);
 	audio_update(is_low_time);
+
+	io_recover_on_disconnect();
 
 	// Gamemode Rocker Switch Check
 	bool reading = digitalRead(SWITCH_PIN);

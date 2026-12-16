@@ -1,7 +1,8 @@
 #pragma once
 #include <Arduino.h>
 
-void io_init();
+bool io_init();
+void io_recover_on_disconnect();
 void io_reset_buttons();
 
 // Returns 0..15 on a newly debounced press, or -1 if no new press occurred

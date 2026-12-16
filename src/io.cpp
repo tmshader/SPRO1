@@ -10,6 +10,16 @@ static jm_PCF8574 io_btn2(BTN2_ADDRESS);
 static jm_PCF8574 io_led1(LED1_ADDRESS);
 static jm_PCF8574 io_led2(LED2_ADDRESS);
 
+static uint8_t current_led1_mask = 0xFF;
+static uint8_t current_led2_mask = 0xFF;
+
+static bool is_lcd_cache_valid = false;
+static bool lcd_cached_is_timed = false;
+static uint16_t lcd_cached_round = 0;
+static uint16_t lcd_cached_score = 0;
+static uint16_t lcd_cached_remaining_time = 0;
+static char lcd_cached_feedback[21] = "";
+
 static volatile bool button_state_changed = false;
 static uint16_t prev_btn_mask = 0;
 static uint32_t last_btn_poll_ms = 0;
@@ -25,29 +35,60 @@ static int16_t read_raw_button_mask() {
 	return (uint16_t)btn1_state | ((uint16_t)btn2_state << 8);
 }
 
-void io_init() {
+bool io_init() {
 	Wire.begin();
-	Wire.setClock(100000);
+	Wire.setClock(I2C_CLOCK_HZ);
+	Wire.setWireTimeout(25000, true);
 
-	lcd.begin();
+	bool ok = true;
+
+	ok &= lcd.begin();
 	lcd.backlight(true);
 	lcd.clear_display();
+	is_lcd_cache_valid = false;
 
 	pinMode(LED_R_PIN, OUTPUT);
 	pinMode(LED_G_PIN, OUTPUT);
 	pinMode(LED_B_PIN, OUTPUT);
 	io_set_rgb(false, false, false);
 
-	io_led1.begin();
-	io_led2.begin();
-	io_btn1.begin();
-	io_btn2.begin();
+	ok &= io_led1.begin();
+	ok &= io_led2.begin();
+	ok &= io_btn1.begin();
+	ok &= io_btn2.begin();
 	io_clear_country_leds();
 
 	pinMode(BTN1_INT_PIN, INPUT_PULLUP);
 	pinMode(BTN2_INT_PIN, INPUT_PULLUP);
 	attachInterrupt(digitalPinToInterrupt(BTN1_INT_PIN), btn_interrupt, FALLING);
 	attachInterrupt(digitalPinToInterrupt(BTN2_INT_PIN), btn_interrupt, FALLING);
+
+	return ok;
+}
+
+void io_recover_on_disconnect() {
+	static uint32_t last_recover_ms = 0;
+	uint32_t now = millis();
+	if (now - last_recover_ms < 500) return;
+	last_recover_ms = now;
+
+	if (!io_btn1.connected()) {
+		io_btn1.begin();
+		button_state_changed = true;
+	}
+
+	if (!io_btn2.connected()) {
+		io_btn2.begin();
+		button_state_changed = true;
+	}
+
+	if (!io_led1.connected()) {
+		io_led1.begin(0xFF, current_led1_mask);
+	}
+
+	if (!io_led2.connected()) {
+		io_led2.begin(0xFF, current_led2_mask);
+	}
 }
 
 void io_reset_buttons() {
@@ -79,22 +120,24 @@ int8_t io_poll_button_press() {
 }
 
 void io_show_country_led(uint8_t country) {
-	uint8_t mask1 = 0b11111111;
-	uint8_t mask2 = 0b11111111;
+	current_led1_mask = 0b11111111;
+	current_led2_mask = 0b11111111;
 
 	if (country < 8) {
-		mask1 &= ~(1 << country);
+		current_led1_mask &= ~(1 << country);
 	} else if (country < 16) {
-		mask2 &= ~(1 << (country - 8));
+		current_led2_mask &= ~(1 << (country - 8));
 	}
 
-	io_led1.port_output(mask1);
-	io_led2.port_output(mask2);
+	io_led1.port_output(current_led1_mask);
+	io_led2.port_output(current_led2_mask);
 }
 
 void io_clear_country_leds() {
-	io_led1.port_output(0b11111111);
-	io_led2.port_output(0b11111111);
+	current_led1_mask = 0b11111111;
+	current_led2_mask = 0b11111111;
+	io_led1.port_output(current_led1_mask);
+	io_led2.port_output(current_led2_mask);
 }
 
 void io_set_rgb(bool r, bool g, bool b) {
@@ -105,9 +148,12 @@ void io_set_rgb(bool r, bool g, bool b) {
 
 void lcd_clear() {
 	lcd.clear_display();
+	is_lcd_cache_valid = false;
 }
 
 void lcd_show_welcome() {
+	is_lcd_cache_valid = false;
+
 	lcd.set_cursor(5, 1);
 	lcd.print("Welcome to");
 	lcd.set_cursor(2, 2);
@@ -125,42 +171,59 @@ void lcd_draw_countdown(uint8_t seconds_left) {
 }
 
 void lcd_draw_game_state(bool is_timed, uint16_t round, uint16_t score, uint16_t remaining_time, const char* feedback) {
-	lcd.set_cursor(0, 0);
-	lcd.print(!is_timed ? "Normal         " : "Time trials    ");
+	char buf[6];
 
-	char round_buf[6];
-	snprintf(round_buf, sizeof(round_buf), "%5u", round);
-	lcd.set_cursor(15, 0);
-	lcd.print(round_buf);
+	if (!is_lcd_cache_valid || lcd_cached_is_timed != is_timed) {
+		lcd.set_cursor(0, 0);
+		lcd.print(!is_timed ? "Normal         " : "Time trials    ");
 
-	lcd.set_cursor(0, 1);
-	lcd.print(feedback);
+		if (!is_timed) {
+			lcd.set_cursor(0, 2);
+			lcd.print("                    ");
+		} else {
+			lcd.set_cursor(0, 3);
+			lcd.print("Remaining time:");
+		}
 
-	if (!is_timed) {
-		lcd.set_cursor(0, 2);
-		lcd.print("                    ");
+		lcd.set_cursor(0, is_timed ? 2 : 3);
+		lcd.print("Score:         ");
 	}
 
-	lcd.set_cursor(0, is_timed ? 2 : 3);
-	lcd.print("Score:         ");
+	if (!is_lcd_cache_valid || lcd_cached_is_timed != is_timed || lcd_cached_round != round) {
+		snprintf(buf, sizeof(buf), "%5u", round);
+		lcd.set_cursor(15, 0);
+		lcd.print(buf);
+	}
 
-	char score_buf[6];
-	snprintf(score_buf, sizeof(score_buf), "%5u", score);
-	lcd.set_cursor(15, is_timed ? 2 : 3);
-	lcd.print(score_buf);
+	if (!is_lcd_cache_valid || strncmp(lcd_cached_feedback, feedback, 20) != 0) {
+		lcd.set_cursor(0, 1);
+		lcd.print(feedback);
+		strncpy(lcd_cached_feedback, feedback, 20);
+		lcd_cached_feedback[20] = '\0';
+	}
 
-	if (is_timed) {
-		lcd.set_cursor(0, 3);
-		lcd.print("Remaining time:");
+	if (!is_lcd_cache_valid || lcd_cached_is_timed != is_timed || lcd_cached_score != score) {
+		snprintf(buf, sizeof(buf), "%5u", score);
+		lcd.set_cursor(15, is_timed ? 2 : 3);
+		lcd.print(buf);
+	}
 
-		char time_buf[6];
-		snprintf(time_buf, sizeof(time_buf), "%5u", remaining_time);
+	if (is_timed && (!is_lcd_cache_valid || lcd_cached_is_timed != is_timed || lcd_cached_remaining_time != remaining_time)) {
+		snprintf(buf, sizeof(buf), "%5u", remaining_time);
 		lcd.set_cursor(15, 3);
-		lcd.print(time_buf);
+		lcd.print(buf);
 	}
+
+	is_lcd_cache_valid = true;
+	lcd_cached_is_timed = is_timed;
+	lcd_cached_round = round;
+	lcd_cached_score = score;
+	lcd_cached_remaining_time = remaining_time;
 }
 
 void lcd_show_game_over(uint16_t final_score) {
+	is_lcd_cache_valid = false;
+
 	lcd.clear_display();
 	lcd.set_cursor(5, 0);
 	lcd.print("TIME'S UP!");

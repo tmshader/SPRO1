@@ -11,6 +11,8 @@ constexpr uint8_t TIMED_GAMEMODE_PENALTY_SECONDS  = 10;
 constexpr uint8_t BUTTON_DEBOUNCE_MS              = 30;
 constexpr uint8_t SWITCH_DEBOUNCE_MS              = 40;
 
+constexpr uint32_t I2C_CLOCK_HZ = 100000;
+
 constexpr bool GLOBAL_MUSIC_ENABLED = true;
 
 // I2C Expander Addresses & Interrupt Pins

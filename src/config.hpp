@@ -8,7 +8,8 @@ constexpr uint8_t TIMED_GAMEMODE_LOW_SECONDS      = 30;
 constexpr uint8_t TIMED_GAMEMODE_START_SECONDS    = 120;
 constexpr uint8_t TIMED_GAMEMODE_BONUS_SECONDS    = 10;
 constexpr uint8_t TIMED_GAMEMODE_PENALTY_SECONDS  = 10;
-constexpr uint8_t BUTTON_DEBOUNCE_MS              = 35;
+constexpr uint8_t BUTTON_DEBOUNCE_MS              = 30;
+constexpr uint8_t SWITCH_DEBOUNCE_MS              = 40;
 
 constexpr bool GLOBAL_MUSIC_ENABLED = true;
 

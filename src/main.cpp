@@ -4,9 +4,13 @@
 #include <TickTwo.h>
 #include <anyrtttl.h>
 
+// Switch Debounce
+static bool raw_switch_state;
+static bool stable_switch_state;
+static uint32_t last_switch_change_ms = 0;
+
 // Game State
 static bool is_timed_gamemode;
-static bool last_switch_state;
 static bool is_game_over = false;
 static bool waiting_for_next_round = false;
 
@@ -173,7 +177,7 @@ static void on_confirm_tick() {
 	lcd_draw_countdown(remaining_confirm_seconds);
 
 	if (remaining_confirm_seconds <= 0) {
-		is_timed_gamemode = digitalRead(SWITCH_PIN);
+		is_timed_gamemode = stable_switch_state;
 		play_melody(SFX_CONFIRM);
 		resume_music();
 		init_state();
@@ -202,8 +206,9 @@ void setup() {
 	audio_init();
 
 	pinMode(SWITCH_PIN, INPUT_PULLUP);
-	last_switch_state = digitalRead(SWITCH_PIN);
-	is_timed_gamemode = last_switch_state;
+	raw_switch_state = digitalRead(SWITCH_PIN);
+	stable_switch_state = raw_switch_state;
+	is_timed_gamemode = stable_switch_state;
 
 	lcd_show_welcome();
 	anyrtttl::blocking::play_P(BUZZER1_PIN, SFX_STARTUP);
@@ -221,11 +226,17 @@ void loop() {
 	audio_update(is_low_time);
 
 	// Gamemode Rocker Switch Check
-	bool current_switch_state = digitalRead(SWITCH_PIN);
-	if (current_switch_state != last_switch_state) {
-		last_switch_state = current_switch_state;
+	bool reading = digitalRead(SWITCH_PIN);
+	uint32_t now = millis();
+	if (reading != raw_switch_state) {
+		raw_switch_state = reading;
+		last_switch_change_ms = now;
+	}
 
-		if (current_switch_state != is_timed_gamemode) {
+	if ((now - last_switch_change_ms >= SWITCH_DEBOUNCE_MS) && (raw_switch_state != stable_switch_state)) {
+		stable_switch_state = raw_switch_state;
+
+		if (stable_switch_state != is_timed_gamemode) {
 			remaining_confirm_seconds = SWITCH_CONFIRM_SECONDS;
 			confirmTimer.start();
 

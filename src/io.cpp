@@ -33,7 +33,7 @@ static int8_t read_raw_button() {
 
 void io_init() {
 	Wire.begin();
-	Wire.setClock(400000);
+	Wire.setClock(100000);
 
 	lcd.begin();
 	lcd.backlight(true);

@@ -124,7 +124,7 @@ void lcd_draw_countdown(uint8_t seconds_left) {
 	lcd.print(buf);
 }
 
-void lcd_draw_game_state(bool is_timed, uint8_t round, uint8_t score, uint16_t remaining_time, const char* feedback) {
+void lcd_draw_game_state(bool is_timed, uint16_t round, uint16_t score, uint16_t remaining_time, const char* feedback) {
 	lcd.set_cursor(0, 0);
 	lcd.print(!is_timed ? "Normal         " : "Time trials    ");
 
@@ -160,7 +160,7 @@ void lcd_draw_game_state(bool is_timed, uint8_t round, uint8_t score, uint16_t r
 	}
 }
 
-void lcd_show_game_over(uint8_t final_score) {
+void lcd_show_game_over(uint16_t final_score) {
 	lcd.clear_display();
 	lcd.set_cursor(5, 0);
 	lcd.print("TIME'S UP!");

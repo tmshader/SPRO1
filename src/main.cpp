@@ -14,11 +14,11 @@ static bool is_timed_gamemode;
 static bool is_game_over = false;
 static bool waiting_for_next_round = false;
 
-static uint8_t remaining_confirm_seconds = SWITCH_CONFIRM_SECONDS;
-static uint8_t score = 0;
-static uint8_t current_round = 1;
-static uint8_t current_country = 255;
-static uint16_t remaining_time = TIMED_GAMEMODE_START_SECONDS;
+static uint8_t remaining_confirm_seconds;
+static uint16_t score;
+static uint16_t current_round;
+static uint8_t current_country;
+static uint16_t remaining_time;
 
 static char feedback_text[21] = "                    ";
 

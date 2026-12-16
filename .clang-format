@@ -1,0 +1,31 @@
+---
+Language: Cpp
+BasedOnStyle: LLVM
+
+# Tabs (width 4) matching your style
+UseTab: Always
+IndentWidth: 4
+TabWidth: 4
+
+# K&R / Attached braces on functions, if/else, and loops
+BreakBeforeBraces: Attach
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Empty
+
+# Left-aligned pointers & references (const char* melody)
+PointerAlignment: Left
+ReferenceAlignment: Left
+
+# Spacing matching your code
+SpaceBeforeParens: ControlStatements
+SpacesInParentheses: false
+SpaceAfterCStyleCast: false
+SpaceBeforeAssignmentOperators: true
+
+# Keep your short #include groups and #pragma once intact
+SortIncludes: Never
+IndentPPDirectives: None
+
+# Generous line length so your snprintf / lcd.print lines don't wrap awkwardly
+ColumnLimit: 120

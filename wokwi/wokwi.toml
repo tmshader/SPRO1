@@ -1,0 +1,9 @@
+[wokwi]
+version = 1
+firmware = '../.pio/build/simulator/firmware.hex'
+elf = '../.pio/build/simulator/firmware.elf'
+
+[[chip]]
+name = 'pcf8574an'
+binary = 'chips/pcf8574an.chip.wasm'
+

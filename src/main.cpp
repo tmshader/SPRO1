@@ -44,9 +44,6 @@ static void pick_new_country() {
 	}
 	current_country = next;
 
-	Serial.print(F("New country: "));
-	Serial.println(current_country);
-
 	io_show_country_led(current_country);
 }
 
@@ -107,12 +104,6 @@ static void set_centered_feedback(const char* text) {
 
 static void handle_answer(uint8_t pressed_btn) {
 	bool is_correct = (pressed_btn == current_country);
-
-	Serial.print(F("Pressed: "));
-	Serial.print(pressed_btn);
-	Serial.print(F(" | Target: "));
-	Serial.print(current_country);
-	Serial.println(is_correct ? F(" | Correct") : F(" | Wrong"));
 
 	if (is_correct) {
 		score++;
@@ -205,7 +196,6 @@ static void on_feedback_done() {
 
 // Arduino Entry Points
 void setup() {
-	Serial.begin(9600);
 	randomSeed(analogRead(A0) ^ micros());
 
 	io_init();

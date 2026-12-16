@@ -39,13 +39,13 @@ const char SFX_WRONG[]   PROGMEM = "Wrong:d=16,o=4,b=140:g#,8d";
 const char SFX_TIMEOUT[] PROGMEM = "TimeOut:d=8,o=5,b=140:d,c#,c,4b4";
 
 const char SFX_LOWTIME[] PROGMEM =
-  "LowTime:d=16,o=5,b=170:"
-  "a,p,e,p,c6,p,e,p,b,p,e,p,c6,p,e,p,"
-  "a,p,e,p,d6,p,e,p,c6,p,b,p,a,p,g#,p";
+	"LowTime:d=16,o=5,b=170:"
+	"a,p,e,p,c6,p,e,p,b,p,e,p,c6,p,e,p,"
+	"a,p,e,p,d6,p,e,p,c6,p,b,p,a,p,g#,p";
 
 const char SFX_MUSIC[] PROGMEM =
-  "Music:d=8,o=5,b=125:"
-  "a,e,c6,e,b,e,c6,e,"
-  "a,e,d6,e,c6,b,a,g,"
-  "f,c,a,c,g,d,b,d,"
-  "e,b,g#,b,e,b,g#,e";
+	"Music:d=8,o=5,b=125:"
+	"a,e,c6,e,b,e,c6,e,"
+	"a,e,d6,e,c6,b,a,g,"
+	"f,c,a,c,g,d,b,d,"
+	"e,b,g#,b,e,b,g#,e";

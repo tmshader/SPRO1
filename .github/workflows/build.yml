@@ -34,11 +34,19 @@ jobs:
       - name: Build project
         run: pio run
 
-      - name: Rename compiled firmware
-        run: cp .pio/build/seeeduino/firmware.hex country-matcher-firmware.hex
+      - name: Rename compiled firmwares
+        run: |
+          cp .pio/build/seeeduino/firmware.hex country-matcher-firmware.hex
+          cp .pio/build/simulator/firmware.hex country-matcher-firmware-simulator.hex
 
       - name: Upload compiled firmware
         uses: actions/upload-artifact@v7
         with:
           path: country-matcher-firmware.hex
+          archive: false
+
+      - name: Upload compiled simulator firmware
+        uses: actions/upload-artifact@v7
+        with:
+          path: country-matcher-firmware-simulator.hex
           archive: false

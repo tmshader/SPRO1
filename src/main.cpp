@@ -8,6 +8,7 @@
 static bool raw_switch_state;
 static bool stable_switch_state;
 static uint32_t last_switch_change_ms = 0;
+static bool rng_seeded_from_input = false;
 
 // Game State
 static bool is_timed_gamemode;
@@ -32,6 +33,13 @@ static TickTwo confirmTimer(on_confirm_tick, 1000, SWITCH_CONFIRM_SECONDS);
 static TickTwo feedbackTimer(on_feedback_done, 1000, 1);
 
 // Helpers
+static void reseed_rng_once() {
+	if (!rng_seeded_from_input) {
+		rng_seeded_from_input = true;
+		randomSeed((uint32_t)random() ^ micros() ^ (uint32_t)analogRead(A0));
+	}
+}
+
 static void clear_feedback() {
 	memset(feedback_text, ' ', 20);
 	feedback_text[20] = '\0';
@@ -268,6 +276,8 @@ void loop() {
 	// Button Input Handling
 	int8_t pressed = io_poll_button_press();
 	if (pressed < 0) return;
+
+	reseed_rng_once();
 
 	if (confirmTimer.state() || waiting_for_next_round) return;
 

@@ -33,22 +33,46 @@ constexpr uint8_t LED_G_PIN   = 10;
 constexpr uint8_t LED_B_PIN   = 9;
 
 // RTTTL Melodies & SFX
-const char SFX_STARTUP[] PROGMEM = "Startup:d=16,o=5,b=180:c,e,g,c6,8p,g,8c6";
-const char SFX_BEEP[]    PROGMEM = "Beep:d=16,o=6,b=140:c";
-const char SFX_CONFIRM[] PROGMEM = "Confirm:d=16,o=6,b=160:c,e,g";
-const char SFX_CANCEL[]  PROGMEM = "Cancel:d=16,o=5,b=160:g,c";
-const char SFX_CORRECT[] PROGMEM = "Correct:d=16,o=6,b=180:e,g#,b,8e7";
-const char SFX_WRONG[]   PROGMEM = "Wrong:d=16,o=4,b=140:g#,8d";
-const char SFX_TIMEOUT[] PROGMEM = "TimeOut:d=8,o=5,b=140:d,c#,c,4b4";
+const char SFX_STARTUP_CH1[] PROGMEM = "Startup1:d=16,o=5,b=180:c,e,g,c6,8p,g,8c6";
+const char SFX_STARTUP_CH2[] PROGMEM = "Startup2:d=16,o=4,b=180:c,e,g,c5,8p,g,8e5";
 
-const char SFX_LOWTIME[] PROGMEM =
-	"LowTime:d=16,o=5,b=170:"
+const char SFX_BEEP[]        PROGMEM = "Beep:d=16,o=6,b=140:c";
+
+const char SFX_CONFIRM_CH1[] PROGMEM = "Confirm1:d=16,o=6,b=160:c,e,g";
+const char SFX_CONFIRM_CH2[] PROGMEM = "Confirm2:d=16,o=5,b=160:c,c,e";
+
+const char SFX_CANCEL_CH1[]  PROGMEM = "Cancel1:d=16,o=5,b=160:g,c";
+const char SFX_CANCEL_CH2[]  PROGMEM = "Cancel2:d=16,o=4,b=160:g,e";
+
+const char SFX_CORRECT_CH1[] PROGMEM = "Correct1:d=16,o=6,b=180:e,g#,b,8e7";
+const char SFX_CORRECT_CH2[] PROGMEM = "Correct2:d=16,o=5,b=180:e,e,g#,8b";
+
+const char SFX_WRONG_CH1[]   PROGMEM = "Wrong1:d=16,o=4,b=140:g#,8d";
+const char SFX_WRONG_CH2[]   PROGMEM = "Wrong2:d=16,o=4,b=140:d5,8g#";
+
+const char SFX_TIMEOUT_CH1[] PROGMEM = "TimeOut1:d=8,o=5,b=140:d,c#,c,4b4";
+const char SFX_TIMEOUT_CH2[] PROGMEM = "TimeOut2:d=8,o=4,b=140:f,e,d#,4d";
+
+const char SFX_LOWTIME_CH1[] PROGMEM =
+	"LowTime1:d=16,o=5,b=170:"
 	"a,p,e,p,c6,p,e,p,b,p,e,p,c6,p,e,p,"
 	"a,p,e,p,d6,p,e,p,c6,p,b,p,a,p,g#,p";
 
-const char SFX_MUSIC[] PROGMEM =
-	"Music:d=8,o=5,b=125:"
+const char SFX_LOWTIME_CH2[] PROGMEM =
+	"LowTime2:d=16,o=4,b=170:"
+	"a,p,e,p,a,p,e,p,g#,p,e,p,a,p,e,p,"
+	"f,p,c,p,f,p,c,p,e,p,e,p,e,p,e,p";
+
+const char SFX_MUSIC_CH1[] PROGMEM =
+	"Music1:d=8,o=5,b=125:"
 	"a,e,c6,e,b,e,c6,e,"
 	"a,e,d6,e,c6,b,a,g,"
 	"f,c,a,c,g,d,b,d,"
 	"e,b,g#,b,e,b,g#,e";
+
+const char SFX_MUSIC_CH2[] PROGMEM =
+	"Music2:d=8,o=4,b=125:"
+	"a,e,a,e,a,e,a,e,"
+	"a,e,a,e,a,g,f,e,"
+	"f,c,f,c,g,d,g,d,"
+	"e,b,e,b,e,b,e,b";

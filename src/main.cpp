@@ -90,7 +90,7 @@ static void trigger_game_over() {
 	io_clear_country_leds();
 
 	pause_music();
-	play_melody(SFX_TIMEOUT);
+	play_melody(SFX_TIMEOUT_CH1, SFX_TIMEOUT_CH2);
 	lcd_show_game_over(score);
 }
 
@@ -112,10 +112,10 @@ static void handle_answer(uint8_t pressed_btn) {
 	if (is_correct) {
 		score++;
 		io_set_rgb(false, true, false);
-		play_melody(SFX_CORRECT);
+		play_melody(SFX_CORRECT_CH1, SFX_CORRECT_CH2);
 	} else {
 		io_set_rgb(true, false, false);
-		play_melody(SFX_WRONG);
+		play_melody(SFX_WRONG_CH1, SFX_WRONG_CH2);
 	}
 
 	if (!is_timed_gamemode) {
@@ -175,7 +175,7 @@ static void on_confirm_tick() {
 
 	if (remaining_confirm_seconds <= 0) {
 		is_timed_gamemode = stable_switch_state;
-		play_melody(SFX_CONFIRM);
+		play_melody(SFX_CONFIRM_CH1, SFX_CONFIRM_CH2);
 		resume_music();
 		init_state();
 	}
@@ -213,7 +213,7 @@ void setup() {
 	is_timed_gamemode = stable_switch_state;
 
 	lcd_show_welcome();
-	anyrtttl::blocking::play_P(BUZZER1_PIN, SFX_STARTUP);
+	play_startup_blocking();
 	delay(1000);
 
 	init_state();
@@ -258,7 +258,7 @@ void loop() {
 			}
 
 			confirmTimer.stop();
-			play_melody(SFX_CANCEL);
+			play_melody(SFX_CANCEL_CH1, SFX_CANCEL_CH2);
 			resume_music();
 			lcd_clear();
 			redraw_game();

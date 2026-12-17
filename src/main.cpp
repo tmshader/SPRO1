@@ -11,9 +11,11 @@ static uint32_t last_switch_change_ms = 0;
 static bool rng_seeded_from_input = false;
 
 // Game State
+enum class GameState : uint8_t { PLAYING, FEEDBACK_WAIT, SWITCH_CONFIRMING, GAME_OVER };
+
+static GameState game_state = GameState::PLAYING;
+static GameState pre_switch_state = GameState::PLAYING;
 static bool is_timed_gamemode;
-static bool is_game_over = false;
-static bool waiting_for_next_round = false;
 
 static uint8_t remaining_confirm_seconds;
 static uint16_t score;
@@ -68,8 +70,7 @@ static void init_state() {
 	feedbackTimer.stop();
 	clear_feedback();
 
-	waiting_for_next_round = false;
-	is_game_over = false;
+	game_state = GameState::PLAYING;
 
 	score = 0;
 	current_round = 1;
@@ -88,8 +89,7 @@ static void init_state() {
 }
 
 static void trigger_game_over() {
-	is_game_over = true;
-	waiting_for_next_round = false;
+	game_state = GameState::GAME_OVER;
 	gameTimer.stop();
 	feedbackTimer.stop();
 	clear_feedback();
@@ -117,32 +117,33 @@ static void set_centered_feedback(const char* text) {
 static void handle_answer(uint8_t pressed_btn) {
 	bool is_correct = (pressed_btn == current_country);
 
-	if (is_correct) {
-		score++;
-		io_set_rgb(false, true, false);
-		play_melody(SFX_CORRECT_CH1, SFX_CORRECT_CH2);
-	} else {
-		io_set_rgb(true, false, false);
-		play_melody(SFX_WRONG_CH1, SFX_WRONG_CH2);
-	}
-
 	if (!is_timed_gamemode) {
-		waiting_for_next_round = true;
-		snprintf(feedback_text, sizeof(feedback_text), "%s", is_correct ? "      CORRECT!      " : "       WRONG!       ");
-		redraw_game();
-		feedbackTimer.stop();
-		feedbackTimer.start();
+		if (is_correct) score++;
+		io_set_rgb(!is_correct, is_correct, false);
+		play_melody(is_correct ? SFX_CORRECT_CH1 : SFX_WRONG_CH1, is_correct ? SFX_CORRECT_CH2 : SFX_WRONG_CH2);
+
+		game_state = GameState::FEEDBACK_WAIT;
+		set_centered_feedback(is_correct ? "CORRECT!" : "WRONG!");
 	} else {
 		if (is_correct) {
-			remaining_time += TIMED_GAMEMODE_BONUS_SECONDS;
+			score++;
+
+			if (remaining_time <= UINT16_MAX - TIMED_GAMEMODE_BONUS_SECONDS) {
+				remaining_time += TIMED_GAMEMODE_BONUS_SECONDS;
+			} else {
+				remaining_time = UINT16_MAX;
+			}
 		} else {
 			remaining_time = (remaining_time > TIMED_GAMEMODE_PENALTY_SECONDS) ? (remaining_time - TIMED_GAMEMODE_PENALTY_SECONDS) : 0;
+
+			if (remaining_time == 0) {
+				trigger_game_over();
+				return;
+			}
 		}
 
-		if (remaining_time == 0) {
-			trigger_game_over();
-			return;
-		}
+		io_set_rgb(!is_correct, is_correct, false);
+		play_melody(is_correct ? SFX_CORRECT_CH1 : SFX_WRONG_CH1, is_correct ? SFX_CORRECT_CH2 : SFX_WRONG_CH2);
 
 		current_round++;
 		pick_new_country();
@@ -153,12 +154,13 @@ static void handle_answer(uint8_t pressed_btn) {
 		} else {
 			snprintf(raw_msg, sizeof(raw_msg), "WRONG! (-%us)", TIMED_GAMEMODE_PENALTY_SECONDS);
 		}
-		set_centered_feedback(raw_msg);
 
-		redraw_game();
-		feedbackTimer.stop();
-		feedbackTimer.start();
+		set_centered_feedback(raw_msg);
 	}
+
+	redraw_game();
+	feedbackTimer.stop();
+	feedbackTimer.start();
 }
 
 // Timer Handlers
@@ -174,33 +176,84 @@ static void on_game_tick() {
 	}
 }
 
-static void on_confirm_tick() {
-	remaining_confirm_seconds--;
-	if (remaining_confirm_seconds > 0) {
-		play_melody(SFX_BEEP);
-	}
-	lcd_draw_countdown(remaining_confirm_seconds);
+static void enter_switch_confirm() {
+	pre_switch_state = game_state;
+	game_state = GameState::SWITCH_CONFIRMING;
 
-	if (remaining_confirm_seconds <= 0) {
-		is_timed_gamemode = stable_switch_state;
-		play_melody(SFX_CONFIRM_CH1, SFX_CONFIRM_CH2);
-		resume_music();
-		init_state();
+	feedbackTimer.stop();
+	clear_feedback();
+	io_set_rgb(false, false, false);
+
+	if (is_timed_gamemode && pre_switch_state != GameState::GAME_OVER) {
+		gameTimer.pause();
 	}
+
+	remaining_confirm_seconds = SWITCH_CONFIRM_SECONDS;
+	confirmTimer.start();
+
+	pause_music();
+	lcd_clear();
+	play_melody(SFX_BEEP);
+	lcd_draw_countdown(remaining_confirm_seconds);
+}
+
+static void cancel_switch_confirm() {
+	confirmTimer.stop();
+	game_state = pre_switch_state;
+
+	if (game_state == GameState::GAME_OVER) {
+		play_melody(SFX_CANCEL_CH1, SFX_CANCEL_CH2);
+		io_set_rgb(true, false, false);
+		lcd_show_game_over(score);
+		return;
+	}
+
+	if (game_state == GameState::FEEDBACK_WAIT) {
+		game_state = GameState::PLAYING;
+		current_round++;
+		pick_new_country();
+	}
+
+	if (is_timed_gamemode) {
+		gameTimer.resume();
+	}
+
+	play_melody(SFX_CANCEL_CH1, SFX_CANCEL_CH2);
+	resume_music();
+	lcd_clear();
+	redraw_game();
+}
+
+static void on_confirm_tick() {
+	if (remaining_confirm_seconds > 1) {
+		remaining_confirm_seconds--;
+		play_melody(SFX_BEEP);
+		lcd_draw_countdown(remaining_confirm_seconds);
+		return;
+	}
+
+	remaining_confirm_seconds = 0;
+	is_timed_gamemode = stable_switch_state;
+	play_melody(SFX_CONFIRM_CH1, SFX_CONFIRM_CH2);
+	resume_music();
+	init_state();
 }
 
 static void on_feedback_done() {
+	if (game_state == GameState::SWITCH_CONFIRMING || game_state == GameState::GAME_OVER) {
+		return;
+	}
+
 	io_set_rgb(false, false, false);
 	clear_feedback();
 
 	if (!is_timed_gamemode) {
-		waiting_for_next_round = false;
+		game_state = GameState::PLAYING;
 		current_round++;
 		pick_new_country();
-		redraw_game();
-	} else if (!is_game_over) {
-		redraw_game();
 	}
+
+	redraw_game();
 }
 
 // Arduino Entry Points
@@ -218,6 +271,7 @@ void setup() {
 	pinMode(SWITCH_PIN, INPUT_PULLUP);
 	raw_switch_state = digitalRead(SWITCH_PIN);
 	stable_switch_state = raw_switch_state;
+	last_switch_change_ms = millis();
 	is_timed_gamemode = stable_switch_state;
 
 	lcd_show_welcome();
@@ -247,29 +301,12 @@ void loop() {
 
 	if ((now - last_switch_change_ms >= SWITCH_DEBOUNCE_MS) && (raw_switch_state != stable_switch_state)) {
 		stable_switch_state = raw_switch_state;
+		reseed_rng_once();
 
 		if (stable_switch_state != is_timed_gamemode) {
-			remaining_confirm_seconds = SWITCH_CONFIRM_SECONDS;
-			confirmTimer.start();
-
-			if (is_timed_gamemode && !is_game_over) {
-				gameTimer.pause();
-			}
-
-			pause_music();
-			lcd_clear();
-			play_melody(SFX_BEEP);
-			lcd_draw_countdown(remaining_confirm_seconds);
+			enter_switch_confirm();
 		} else {
-			if (is_timed_gamemode && !is_game_over) {
-				gameTimer.resume();
-			}
-
-			confirmTimer.stop();
-			play_melody(SFX_CANCEL_CH1, SFX_CANCEL_CH2);
-			resume_music();
-			lcd_clear();
-			redraw_game();
+			cancel_switch_confirm();
 		}
 	}
 
@@ -279,9 +316,11 @@ void loop() {
 
 	reseed_rng_once();
 
-	if (confirmTimer.state() || waiting_for_next_round) return;
+	if (game_state == GameState::SWITCH_CONFIRMING || game_state == GameState::FEEDBACK_WAIT) {
+		return;
+	}
 
-	if (is_game_over) {
+	if (game_state == GameState::GAME_OVER) {
 		if (!is_audio_playing()) {
 			resume_music();
 			init_state();

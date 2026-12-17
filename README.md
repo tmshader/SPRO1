@@ -87,7 +87,7 @@ All game parameters, pin assignments, and RTTTL melodies can be adjusted in `src
 * `TIMED_GAMEMODE_START_SECONDS` - Initial clock for Time Trials (default: `120`).
 * `TIMED_GAMEMODE_BONUS_SECONDS` / `TIMED_GAMEMODE_PENALTY_SECONDS` - Time added/removed per answer (default: `10`).
 * `TIMED_GAMEMODE_LOW_SECONDS` - Threshold for switching to the fast `SFX_LOWTIME` music (default: `30`).
-* `GLOBAL_MUSIC_ENABLED` - Enable or disable the background music completely.
+* `DISABLE_GLOBAL_MUSIC` - Disables the background music completely when provided as a compile-time flag (`-D DISABLE_GLOBAL_MUSIC`).
 
 ---
 

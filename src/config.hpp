@@ -13,8 +13,6 @@ constexpr uint8_t SWITCH_DEBOUNCE_MS              = 40;
 
 constexpr uint32_t I2C_CLOCK_HZ = 100000;
 
-constexpr bool GLOBAL_MUSIC_ENABLED = true;
-
 // I2C Expander Addresses & Interrupt Pins
 constexpr uint8_t BTN1_ADDRESS = 0x38;
 constexpr uint8_t BTN2_ADDRESS = 0x3B;
@@ -53,6 +51,7 @@ const char SFX_WRONG_CH2[]   PROGMEM = "Wrong2:d=16,o=4,b=140:d5,8g#";
 const char SFX_TIMEOUT_CH1[] PROGMEM = "TimeOut1:d=8,o=5,b=140:d,c#,c,4b4";
 const char SFX_TIMEOUT_CH2[] PROGMEM = "TimeOut2:d=8,o=4,b=140:f,e,d#,4d";
 
+#ifndef DISABLE_GLOBAL_MUSIC
 const char SFX_LOWTIME_CH1[] PROGMEM =
 	"LowTime1:d=16,o=5,b=170:"
 	"a,p,e,p,c6,p,e,p,b,p,e,p,c6,p,e,p,"
@@ -76,3 +75,4 @@ const char SFX_MUSIC_CH2[] PROGMEM =
 	"a,e,a,e,a,g,f,e,"
 	"f,c,f,c,g,d,g,d,"
 	"e,b,e,b,e,b,e,b";
+#endif

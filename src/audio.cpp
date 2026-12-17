@@ -106,13 +106,15 @@ void audio_update(bool is_low_time) {
 		audio_mode = AudioMode::IDLE;
 	}
 
-	if (GLOBAL_MUSIC_ENABLED && music_enabled && !music_cooldown_active && audio_mode == AudioMode::IDLE) {
+#ifndef DISABLE_GLOBAL_MUSIC
+	if (music_enabled && !music_cooldown_active && audio_mode == AudioMode::IDLE) {
 		playing_low_time_track = is_low_time;
 		audio_mode = AudioMode::PLAYING_MUSIC;
 
 		anyrtttl::nonblocking::begin_P(ctx1, BUZZER1_PIN, is_low_time ? SFX_LOWTIME_CH1 : SFX_MUSIC_CH1);
 		anyrtttl::nonblocking::begin_P(ctx2, BUZZER2_PIN, is_low_time ? SFX_LOWTIME_CH2 : SFX_MUSIC_CH2);
 	}
+#endif
 }
 
 void play_melody(const char* melody_ch1, const char* melody_ch2) {
